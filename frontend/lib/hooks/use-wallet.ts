@@ -73,7 +73,7 @@ export function useWallet() {
     setConnectionState(prev => ({ ...prev, isConnecting: true }));
 
     try {
-      // MemeCore 네트워크 추가 시도
+      // 네트워크 추가 시도
       await addMemeCoreNetwork();
 
       const address = await connectWallet();
@@ -129,7 +129,7 @@ export function useWallet() {
   }, [checkWalletConnection]);
 
   /**
-   * MemeCore 네트워크로 전환
+   * 네트워크로 전환
    */
   const switchToMemeCore = useCallback(async () => {
     try {
@@ -141,7 +141,7 @@ export function useWallet() {
   }, [checkWalletConnection]);
 
   /**
-   * MemeCore 네트워크 연결 여부 확인
+   * 네트워크 연결 여부 확인
    */
   const isConnectedToMemeCore = isMemeCoreNetwork(connectionState.chainId);
 

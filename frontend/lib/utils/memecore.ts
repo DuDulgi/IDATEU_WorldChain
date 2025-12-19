@@ -1,16 +1,16 @@
-// MemeCore 네트워크 관련 유틸리티
+// 블록체인 네트워크 관련 유틸리티
 
 import { MEMECORE_NETWORK, MEMECORE_TESTNET_INFO } from './wallet';
 
 /**
- * MemeCore 테스트넷 정보 가져오기
+ * 네트워크 정보 가져오기
  */
 export function getMemeCoreTestnetInfo() {
   return MEMECORE_TESTNET_INFO;
 }
 
 /**
- * Faucet URL 가져오기
+ * Faucet URL 가져오기 (환경 변수에서 설정 가능)
  */
 export function getFaucetUrl(): string {
   return MEMECORE_TESTNET_INFO.faucet;
@@ -31,7 +31,7 @@ export function getExplorerTxUrl(txHash: string): string {
 }
 
 /**
- * MemeCore 네트워크가 올바르게 연결되었는지 확인
+ * 네트워크가 올바르게 연결되었는지 확인
  */
 export function isMemeCoreNetwork(chainId: number | null): boolean {
   return chainId === MEMECORE_NETWORK.chainId;

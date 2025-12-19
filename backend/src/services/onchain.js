@@ -16,8 +16,9 @@ const ITEM_PAYMENT_ABI = [
 ];
 
 // Configuration from environment
-const RPC_URL = process.env.RPC_URL || "https://rpc.formicarium.memecore.net";
-const CHAIN_ID = parseInt(process.env.CHAIN_ID || "43521", 10);
+const RPC_URL = process.env.RPC_URL || "https://rpc.verylabs.io";
+const CHAIN_ID = parseInt(process.env.CHAIN_ID || "4613", 10);
+const CHAIN_NAME = process.env.CHAIN_NAME || "verychain";
 const DID_REGISTRY_ADDRESS = process.env.DID_REGISTRY_ADDRESS || "0x526764626f9b83B5A2FcDac5Dbd921E3b7d24E21";
 const ITEM_PAYMENT_ADDRESS = process.env.ITEM_PAYMENT_ADDRESS || "0x91B6Ff86A7f065343BcCdfFf3cDE193443C9F9f2";
 const ISSUER_PRIVATE_KEY = process.env.ISSUER_PRIVATE_KEY;
@@ -37,7 +38,7 @@ function initializeProvider() {
   try {
     provider = new ethers.JsonRpcProvider(RPC_URL, {
       chainId: CHAIN_ID,
-      name: "formicarium-testnet",
+      name: CHAIN_NAME,
     });
 
     console.log(`[onchain] Connected to RPC: ${RPC_URL} (chainId: ${CHAIN_ID})`);

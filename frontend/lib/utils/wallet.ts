@@ -3,39 +3,85 @@
 import type { MemeCoreNetwork, TokenInfo } from '@/lib/types/wallet';
 
 /**
- * MemeCore 테스트넷 네트워크 설정
- * Formicarium Testnet
+ * 블록체인 네트워크 설정 (환경 변수에서 로드)
+ * 환경 변수가 없으면 기본값으로 Verychain 사용
+ */
+const getChainId = (): number => {
+  if (typeof window !== 'undefined') {
+    const chainId = process.env.NEXT_PUBLIC_CHAIN_ID;
+    return chainId ? parseInt(chainId, 10) : 4613;
+  }
+  return 4613;
+};
+
+const getRpcUrl = (): string => {
+  if (typeof window !== 'undefined') {
+    return process.env.NEXT_PUBLIC_RPC_URL || 'https://rpc.verylabs.io';
+  }
+  return 'https://rpc.verylabs.io';
+};
+
+const getChainName = (): string => {
+  if (typeof window !== 'undefined') {
+    return process.env.NEXT_PUBLIC_CHAIN_NAME || 'Verychain';
+  }
+  return 'Verychain';
+};
+
+const getNativeCurrencySymbol = (): string => {
+  if (typeof window !== 'undefined') {
+    return process.env.NEXT_PUBLIC_NATIVE_CURRENCY_SYMBOL || 'VERY';
+  }
+  return 'VERY';
+};
+
+const getNativeCurrencyName = (): string => {
+  if (typeof window !== 'undefined') {
+    return process.env.NEXT_PUBLIC_NATIVE_CURRENCY_NAME || 'Verychain';
+  }
+  return 'Verychain';
+};
+
+const getBlockExplorerUrl = (): string => {
+  if (typeof window !== 'undefined') {
+    return process.env.NEXT_PUBLIC_BLOCK_EXPLORER_URL || 'https://veryscan.io';
+  }
+  return 'https://veryscan.io';
+};
+
+/**
+ * 블록체인 네트워크 설정
  */
 export const MEMECORE_NETWORK: MemeCoreNetwork = {
-  chainId: 43521,
-  chainName: 'Formicarium Testnet',
+  chainId: getChainId(),
+  chainName: getChainName(),
   nativeCurrency: {
-    name: 'MemeCore',
-    symbol: 'M',
+    name: getNativeCurrencyName(),
+    symbol: getNativeCurrencySymbol(),
     decimals: 18,
   },
   rpcUrls: [
-    'https://rpc.formicarium.memecore.net',
+    getRpcUrl(),
   ],
   blockExplorerUrls: [
-    'https://formicarium.memecorescan.io/',
+    getBlockExplorerUrl(),
   ],
 };
 
 /**
- * MemeCore 테스트넷 추가 정보
+ * 블록체인 네트워크 추가 정보
  */
 export const MEMECORE_TESTNET_INFO = {
-  name: 'Formicarium Testnet',
-  chainId: 43521,
-  rpcUrl: 'https://rpc.formicarium.memecore.net',
-  wsUrl: 'wss://ws.formicarium.memecore.net',
-  blockExplorer: 'https://formicarium.memecorescan.io/',
-  faucet: 'https://faucet.memecore.com/formicarium',
+  name: getChainName(),
+  chainId: getChainId(),
+  rpcUrl: getRpcUrl(),
+  wsUrl: getRpcUrl().replace('https://', 'wss://').replace('http://', 'ws://'),
+  blockExplorer: getBlockExplorerUrl(),
+  faucet: process.env.NEXT_PUBLIC_FAUCET_URL || '',
 };
 
 /**
- * 지갑에 MemeCore 네트워크 추가
+ * 지갑에 네트워크 추가
  */
 export async function addMemeCoreNetwork(): Promise<boolean> {
   if (typeof window === 'undefined' || !window.ethereum) {
@@ -51,7 +97,7 @@ export async function addMemeCoreNetwork(): Promise<boolean> {
     }
 
     // chainId를 0x 접두사가 있는 16진수 문자열로 변환
-    // 43521 (10진수) = 0xAA21 (16진수)
+    // 4613 (10진수) = 0x1205 (16진수)
     const chainIdHex = `0x${MEMECORE_NETWORK.chainId.toString(16)}`;
     console.log(`네트워크 추가: chainId ${MEMECORE_NETWORK.chainId} → ${chainIdHex}`);
     
@@ -229,7 +275,7 @@ export async function getTokenBalance(
       name: network.name,
     });
     
-    // 체인 ID 43521인지 확인
+    // 체인 ID 확인
     if (Number(network.chainId) !== MEMECORE_NETWORK.chainId) {
       console.warn('[getTokenBalance] 체인 ID 불일치:', {
         현재: Number(network.chainId),
@@ -308,7 +354,7 @@ export async function purchaseItemWithToken(
       name: network.name,
     });
     
-    // 체인 ID 43521인지 확인
+    // 체인 ID 확인
     if (Number(network.chainId) !== MEMECORE_NETWORK.chainId) {
       console.log('[purchaseItemWithToken] 네트워크 전환 필요:', {
         현재: Number(network.chainId),
@@ -360,24 +406,14 @@ export async function purchaseItemWithToken(
             await new Promise(resolve => setTimeout(resolve, 500));
           } catch (addError: any) {
             throw new Error(
-              `네트워크 추가 실패: ${addError?.message || '알 수 없는 오류'}. MetaMask에서 수동으로 Formicarium Testnet을 추가해주세요.`
+              `네트워크 추가 실패: ${addError?.message || '알 수 없는 오류'}. MetaMask에서 수동으로 Verychain을 추가해주세요.`
             );
           }
         } else if (switchError?.code === 4001) {
           throw new Error('네트워크 전환이 취소되었습니다.');
-        } else if (switchError?.code === 'NETWORK_ERROR' && switchError?.message?.includes('43522 => 43521')) {
-          // 네트워크 전환은 성공했지만 Provider가 이전 네트워크를 참조하는 경우
-          console.log('[purchaseItemWithToken] 네트워크 전환 완료, Provider 재생성');
-          provider = new ethers.BrowserProvider(window.ethereum);
-          await new Promise(resolve => setTimeout(resolve, 500));
-          network = await provider.getNetwork();
-          console.log('[purchaseItemWithToken] 재생성 후 네트워크:', {
-            chainId: network.chainId.toString(),
-            name: network.name,
-          });
         } else {
           throw new Error(
-            `네트워크 전환 실패: ${switchError?.message || '알 수 없는 오류'}. MetaMask에서 수동으로 Formicarium Testnet으로 전환해주세요.`
+            `네트워크 전환 실패: ${switchError?.message || '알 수 없는 오류'}. MetaMask에서 수동으로 Verychain으로 전환해주세요.`
           );
         }
       }

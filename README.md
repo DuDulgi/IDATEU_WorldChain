@@ -14,6 +14,10 @@
 
 - **Quickstart**: https://docs.memecore.com/developer-guide/quickstart
 
+### 체인 마이그레이션 가이드
+
+- **다른 체인으로 마이그레이션**: [CHAIN_MIGRATION_GUIDE.md](./docs/CHAIN_MIGRATION_GUIDE.md)
+
 ## 🔑 주요 API 기능
 
 ### 1. 사용자 관리 (User Management)
