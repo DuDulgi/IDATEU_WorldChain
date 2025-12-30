@@ -7,12 +7,12 @@ import MatchList from "./MatchList";
 import ChatScreen from "./ChatScreen";
 import ChatRequestDetailScreen from "./ChatRequestDetailScreen";
 import ItemStore from "./ItemStore";
-import CommunityScreen from "./CommunityScreen";
+import MiningScreen from "./MiningScreen";
 import ProfileDetail from "./ProfileDetail";
 import ProfileSettings from "./ProfileSettings";
 import { toast } from "sonner";
 import { useWallet } from "@/lib/hooks";
-import { useMemeXApi } from "@/lib/hooks";
+// import { useMemeXApi } from "@/lib/hooks"; // API 연동 해제
 
 type Screen = 'matching' | 'matches' | 'chat' | 'chat-request' | 'store' | 'community' | 'settings' | 'profile';
 
@@ -70,7 +70,7 @@ export default function MainApp() {
     }
   };
 
-  const memeXApi = useMemeXApi();
+  // const memeXApi = useMemeXApi(); // API 연동 해제
 
   const handleConnectMemeX = async () => {
     if (memeXConnected) {
@@ -80,18 +80,19 @@ export default function MainApp() {
       return;
     }
 
+    // API 연동 해제 - 로컬 모드로 진행
+    // TODO: 다른 페이지로 대체 예정
     try {
-      // MemeX API 연결 확인 (해커톤용 mock 데이터 사용으로 변경 - Auth 불필요)
-      await memeXApi.getMockUserData();
+      console.log('MemeX API 연동 해제됨 - 로컬 모드로 진행');
       setMemeXConnected(true);
-      toast.success('MemeX Zone에 연결되었습니다! 🚀', {
+      toast.success('커뮤니티에 연결되었습니다! 🚀', {
         description: '이제 커뮤니티를 사용할 수 있습니다.',
       });
       // Automatically navigate to community screen after connection
       setCurrentScreen('community');
     } catch (error) {
-      toast.error('MemeX 연결에 실패했습니다.');
-      console.error('MemeX connection error:', error);
+      toast.error('연결에 실패했습니다.');
+      console.error('Connection error:', error);
     }
   };
 
@@ -215,7 +216,7 @@ export default function MainApp() {
         );
       case 'community':
         return (
-          <CommunityScreen
+          <MiningScreen
             isMemeXConnected={memeXConnected}
             onConnectMemeX={handleConnectMemeX}
           />
@@ -269,13 +270,13 @@ export default function MainApp() {
 
           <button
             onClick={() => setCurrentScreen('community')}
-            className={`flex flex-col items-center justify-center flex-1 h-full transition-colors ${
-              currentScreen === 'community' ? 'text-white' : 'text-[#99A3B0]'
-            }`}
+            className="flex flex-col items-center justify-center flex-1 h-full transition-colors"
           >
-            <svg className="size-6" fill="currentColor" viewBox="0 0 24 27">
-              <path d="M24 5.926V0H18V5.926H15V8.88867H9V5.92667H6V0H0V5.926H3V8.88867H6V11.852H9V14.8147H6V17.778H3V20.7407H0V26.6667H6V20.7407H9V17.778H15V20.7407H18V26.6667H24V20.7407H21V17.778H18V14.8147H15V11.852H18V8.88867H21V5.92667L24 5.926Z" />
-            </svg>
+            <img 
+              src={currentScreen === 'community' ? "/assets/Verychat-White.svg" : "/assets/verychat-silver.svg"}
+              alt="VeryChat"
+              className="size-6 object-contain"
+            />
           </button>
 
           <button

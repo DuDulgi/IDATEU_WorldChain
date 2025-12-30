@@ -176,7 +176,7 @@ export function useDID() {
                 provider: 'google', // 기본값
                 social_id: `mock_${Date.now()}`,
               }),
-              signal: AbortSignal.timeout(10000), // 10초 타임아웃
+              signal: AbortSignal.timeout(3000), // 3초 타임아웃 (빠른 실패)
             });
             
             if (socialResponse.ok) {
@@ -186,15 +186,20 @@ export function useDID() {
               console.log('[submitVCData] 백엔드 사용자 생성 성공:', userId);
             } else {
               const errorText = await socialResponse.text();
-              console.error('[submitVCData] 소셜 로그인 실패:', {
+              console.warn('[submitVCData] 소셜 로그인 실패 (로컬 모드로 계속 진행):', {
                 status: socialResponse.status,
                 statusText: socialResponse.statusText,
                 body: errorText,
               });
+              // 백엔드 실패 시 모의 사용자 ID 생성
+              userId = `mock_user_${Date.now()}`;
+              localStorage.setItem('backend_user_id', userId);
             }
           } catch (err: any) {
-            console.error('[submitVCData] 소셜 로그인 에러:', err);
-            // 사용자 생성 실패해도 계속 진행 (백엔드가 사용자 없이도 처리할 수 있는 경우)
+            console.warn('[submitVCData] 백엔드 연결 실패 (로컬 모드로 계속 진행):', err.message);
+            // 백엔드 연결 실패 시 모의 사용자 ID 생성
+            userId = `mock_user_${Date.now()}`;
+            localStorage.setItem('backend_user_id', userId);
           }
         }
       }
@@ -229,78 +234,82 @@ export function useDID() {
       });
       
       let response: Response;
+      let result: any = null;
+      
       try {
         response = await fetch(`${backendUrl}/kyc/submit`, {
           method: 'POST',
           headers,
           body: JSON.stringify(backendData),
-          signal: AbortSignal.timeout(30000), // 30초 타임아웃
+          signal: AbortSignal.timeout(5000), // 5초 타임아웃 (빠른 실패)
         });
+        
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch {
+            errorData = { error: response.statusText || `HTTP ${response.status}` };
+          }
+          console.warn('[submitVCData] KYC 제출 실패 (로컬 모드로 계속 진행):', {
+            status: response.status,
+            statusText: response.statusText,
+            error: errorData,
+          });
+          // 백엔드 실패 시 로컬 모드로 진행
+          result = null;
+        } else {
+          result = await response.json();
+          console.log('[submitVCData] 백엔드 응답:', result);
+        }
       } catch (fetchError: any) {
-        console.error('[submitVCData] Fetch 에러 상세:', {
+        console.warn('[submitVCData] 백엔드 연결 실패 (로컬 모드로 계속 진행):', {
           name: fetchError?.name,
           message: fetchError?.message,
-          stack: fetchError?.stack,
-          error: fetchError,
         });
-        
-        // 네트워크 에러인 경우
-        if (fetchError?.name === 'TypeError' && fetchError?.message?.includes('Failed to fetch')) {
-          const errorMsg = `백엔드 서버에 연결할 수 없습니다. 
-            
-확인 사항:
-1. 백엔드 서버가 실행 중인지 확인: ${backendUrl}/health
-2. 브라우저 콘솔에서 CORS 에러가 있는지 확인
-3. 네트워크 연결을 확인해주세요
-
-백엔드 URL: ${backendUrl}`;
-          console.error('[submitVCData]', errorMsg);
-          throw new Error(errorMsg);
-        }
-        
-        if (fetchError?.name === 'AbortError') {
-          throw new Error('요청 시간이 초과되었습니다. 네트워크 연결을 확인해주세요.');
-        }
-        
-        throw fetchError;
+        // 백엔드 연결 실패 시 로컬 모드로 진행
+        result = null;
       }
       
-      if (!response.ok) {
-        let errorData;
-        try {
-          errorData = await response.json();
-        } catch {
-          errorData = { error: response.statusText || `HTTP ${response.status}` };
+      // 백엔드 응답이 있으면 사용, 없으면 로컬 모드로 진행
+      let userInfo: DIDUserInfo;
+      
+      if (result && result.user) {
+        // 백엔드 응답을 DIDUserInfo 형식으로 변환
+        userInfo = {
+          did: `did:memecore:${result.user.did_commit || result.user.id}`,
+          commit: {
+            userCommit: result.user.did_commit || `0x${result.user.id}`,
+            isAdult19: result.user.is_adult || vcData.isAdult19,
+            genderFlag: result.user.gender || (vcData.gender === 'M' ? 1 : 0),
+            countryCommit: `country_${result.user.country_code || vcData.country}`,
+          },
+          issuer: 'backend_issuer',
+          issuedAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        };
+        
+        // 온체인 등록 결과 확인
+        if (result.onchain && result.onchain.txHash) {
+          console.log('[submitVCData] 온체인 등록 성공:', result.onchain);
+          userInfo.onchainTxHash = result.onchain.txHash;
         }
-        console.error('[submitVCData] KYC 제출 실패:', {
-          status: response.status,
-          statusText: response.statusText,
-          error: errorData,
-        });
-        throw new Error(errorData.error || `KYC 제출 실패: ${response.status}`);
-      }
-      
-      const result = await response.json();
-      console.log('[submitVCData] 백엔드 응답:', result);
-      
-      // 백엔드 응답을 DIDUserInfo 형식으로 변환
-      const userInfo: DIDUserInfo = {
-        did: `did:memecore:${result.user.did_commit || result.user.id}`,
-        commit: {
-          userCommit: result.user.did_commit || `0x${result.user.id}`,
-          isAdult19: result.user.is_adult || vcData.isAdult19,
-          genderFlag: result.user.gender || (vcData.gender === 'M' ? 1 : 0),
-          countryCommit: `country_${result.user.country_code || vcData.country}`,
-        },
-        issuer: 'backend_issuer',
-        issuedAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-      };
-      
-      // 온체인 등록 결과 확인
-      if (result.onchain && result.onchain.txHash) {
-        console.log('[submitVCData] 온체인 등록 성공:', result.onchain);
-        userInfo.onchainTxHash = result.onchain.txHash;
+      } else {
+        // 로컬 모드: 백엔드 없이 로컬 스토리지에만 저장
+        console.log('[submitVCData] 로컬 모드로 진행 (백엔드 없음)');
+        const mockCommit = `0x${userId || `mock_${Date.now()}`}`;
+        userInfo = {
+          did: `did:memecore:${mockCommit}`,
+          commit: {
+            userCommit: mockCommit,
+            isAdult19: vcData.isAdult19,
+            genderFlag: vcData.gender === 'M' ? 1 : 0,
+            countryCommit: `country_${vcData.country}`,
+          },
+          issuer: 'local_mock',
+          issuedAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        };
       }
       
       // 로컬 스토리지에 저장

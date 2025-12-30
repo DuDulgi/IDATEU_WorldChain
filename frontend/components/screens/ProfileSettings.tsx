@@ -1,10 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
 import { ChevronLeft, MapPin, Camera, Plus } from "lucide-react";
-const imgMemeIcon = "/assets/MemeX.png";
+const imgVeryChatIcon = "/assets/verychat_symbol_gra_rd.png";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { useDID } from "@/lib/hooks";
+import { useDID, useWallet } from "@/lib/hooks";
 
 interface ProfileSettingsProps {
   onBack: () => void;
@@ -35,6 +35,7 @@ export default function ProfileSettings({
   memeXConnected,
 }: ProfileSettingsProps) {
   const { userInfo: didUserInfo } = useDID();
+  const { connect, disconnect, isConnected: walletIsConnected } = useWallet();
   
   // DID에서 나이와 성별, 국적 가져오기 (localStorage에 저장된 초기 설정값 사용)
   const getAgeFromDID = (): number | null => {
@@ -107,9 +108,26 @@ export default function ProfileSettings({
     toast.success("프로필이 저장되었습니다!");
   };
 
-  const handleMemeXConnect = () => {
-    if (onConnectMemeX) {
-      onConnectMemeX();
+  const handleVeryChatConnect = async () => {
+    if (walletIsConnected) {
+      // 연동 해제
+      disconnect();
+      toast.success('VeryChat 연동이 해제되었습니다.');
+      return;
+    }
+
+    try {
+      // 메타마스크 연결
+      await connect();
+      toast.success('VeryChat 지갑이 연결되었습니다! 🎉');
+      
+      // 기존 MemeX 연결 로직도 유지 (선택사항)
+      if (onConnectMemeX && !memeXConnected) {
+        onConnectMemeX();
+      }
+    } catch (error) {
+      toast.error('지갑 연결에 실패했습니다');
+      console.error('Wallet connection error:', error);
     }
   };
 
@@ -168,9 +186,9 @@ export default function ProfileSettings({
         <div className="absolute left-1/2 -translate-x-1/2 top-[calc(50%-42.5px)] -translate-y-1/2 rounded-[60px] size-[120px]">
           <div className="absolute inset-0 rounded-[60px] bg-gradient-to-br from-pink-400 to-cyan-400 flex items-center justify-center">
             <img
-              alt="MemeX Icon"
+              alt="VeryChat Icon"
               className="absolute max-w-none size-[80px] rounded-full"
-              src={imgMemeIcon}
+              src={imgVeryChatIcon}
             />
           </div>
 
@@ -299,28 +317,28 @@ export default function ProfileSettings({
         </div>
       </div>
 
-        {/* MemeX Button */}
+        {/* VeryChat Button */}
         <div className="flex flex-col gap-4 px-[37px] py-6 w-full">
           <Button
-            onClick={handleMemeXConnect}
+            onClick={handleVeryChatConnect}
             className={`w-full h-[54px] rounded-[10px] shadow-[0px_0px_3px_0px_rgba(0,0,0,0.08),0px_2px_3px_0px_rgba(0,0,0,0.17)] ${
-              memeXConnected
+              walletIsConnected
                 ? "bg-green-600 hover:bg-green-700"
                 : "bg-[#0c041e] hover:bg-[#1a0a30]"
             }`}
           >
             <div className="flex items-center gap-3">
-              <img alt="MemeX" className="size-[20px]" src={imgMemeIcon} />
+              <img alt="VeryChat" className="size-[20px]" src={imgVeryChatIcon} />
               <p className="font-['Roboto:Medium','Noto_Sans_KR:Medium',sans-serif] font-medium text-[20px] text-white">
-                {memeXConnected ? "MemeX 연동 해제" : "MemeX 연동"}
+                {walletIsConnected ? "VeryChat 연동 해제" : "VeryChat 연동"}
               </p>
             </div>
           </Button>
 
-        {memeXConnected && (
+        {walletIsConnected && (
           <div className="bg-green-50 border border-green-200 rounded-lg p-3">
             <p className="font-['Inter:Medium','Noto_Sans_KR:Medium',sans-serif] text-[14px] text-green-700 text-center">
-              🎉 커뮤니티를 사용할 수 있습니다!
+              🎉 메타마스크 지갑이 연결되었습니다!
             </p>
           </div>
         )}

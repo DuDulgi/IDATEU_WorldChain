@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from "react";
 import { Search, Image as ImageIcon, MoreHorizontal } from "lucide-react";
-import { useMemeXApi } from "@/lib/hooks";
+// import { useMemeXApi } from "@/lib/hooks"; // API 연동 해제
 import type { FeedPost } from "@/lib/types/api";
 import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
 const imgMemeIcon = "/assets/ca4e002f8159f6979025a13ce2c4d1869fc8a4ac.png";
@@ -69,33 +69,27 @@ function CommunityFeed() {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const memeXApi = useMemeXApi();
+  // const memeXApi = useMemeXApi(); // API 연동 해제
 
-  // 피드 데이터 조회
+  // 피드 데이터 조회 (API 연동 해제 - 로컬 모드)
   useEffect(() => {
     const fetchFeed = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        console.log('[CommunityFeed] 피드 조회 시작:', activeTab);
-        let feedData;
+        console.log('[CommunityFeed] 피드 조회 시작 (로컬 모드):', activeTab);
         
-        if (activeTab === 'latest') {
-          // Latest 피드 조회 (인증 불필요)
-          feedData = await memeXApi.getLatestPosts({ limit: 20 });
-        } else if (activeTab === 'following') {
-          // Following 피드 조회 (인증 필요)
-          feedData = await memeXApi.getFollowingFeed({ limit: 20 });
-        } else {
-          // For you 피드 조회 (기본 피드, 인증 불필요)
-          feedData = await memeXApi.getFeed(0, { limit: 20 }); // type 0 = For you
-        }
+        // API 연동 해제 - 빈 데이터 반환
+        // TODO: 다른 페이지로 대체 예정
+        const feedData = {
+          contents: [],
+          nextCursor: null,
+          type: activeTab,
+        };
         
-        console.log('[CommunityFeed] 피드 조회 성공:', {
+        console.log('[CommunityFeed] 피드 조회 완료 (로컬 모드):', {
           tab: activeTab,
-          postCount: feedData?.contents?.length || 0,
-          nextCursor: feedData?.nextCursor,
-          type: feedData?.type,
+          postCount: 0,
         });
         
         setPosts(feedData?.contents || []);
@@ -114,7 +108,7 @@ function CommunityFeed() {
     };
 
     fetchFeed();
-  }, [activeTab]);
+  }, [activeTab]); // memeXApi 의존성 제거
 
   return (
     <div className="bg-[#0c041e] relative size-full overflow-auto pb-[70px]" data-name="Community">

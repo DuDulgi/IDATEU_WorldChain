@@ -6,7 +6,7 @@ import type { MemeCoreNetwork, TokenInfo } from '@/lib/types/wallet';
  * 블록체인 네트워크 설정 (환경 변수에서 로드)
  * 환경 변수가 없으면 기본값으로 Verychain 사용
  */
-const getChainId = (): number => {
+const getChainIdFromEnv = (): number => {
   if (typeof window !== 'undefined') {
     const chainId = process.env.NEXT_PUBLIC_CHAIN_ID;
     return chainId ? parseInt(chainId, 10) : 4613;
@@ -53,7 +53,7 @@ const getBlockExplorerUrl = (): string => {
  * 블록체인 네트워크 설정
  */
 export const MEMECORE_NETWORK: MemeCoreNetwork = {
-  chainId: getChainId(),
+  chainId: getChainIdFromEnv(),
   chainName: getChainName(),
   nativeCurrency: {
     name: getNativeCurrencyName(),
@@ -73,7 +73,7 @@ export const MEMECORE_NETWORK: MemeCoreNetwork = {
  */
 export const MEMECORE_TESTNET_INFO = {
   name: getChainName(),
-  chainId: getChainId(),
+  chainId: getChainIdFromEnv(),
   rpcUrl: getRpcUrl(),
   wsUrl: getRpcUrl().replace('https://', 'wss://').replace('http://', 'ws://'),
   blockExplorer: getBlockExplorerUrl(),
@@ -90,7 +90,7 @@ export async function addMemeCoreNetwork(): Promise<boolean> {
 
   try {
     // 먼저 현재 체인 ID 확인
-    const currentChainId = await getChainId();
+    const currentChainId = await getChainIdFromWallet();
     if (currentChainId === MEMECORE_NETWORK.chainId) {
       // 이미 올바른 네트워크에 연결되어 있음
       return true;
@@ -180,9 +180,9 @@ export async function getCurrentWalletAddress(): Promise<string | null> {
 }
 
 /**
- * 네트워크 ID 가져오기
+ * 네트워크 ID 가져오기 (MetaMask에서)
  */
-export async function getChainId(): Promise<number | null> {
+export async function getChainIdFromWallet(): Promise<number | null> {
   if (typeof window === 'undefined' || !window.ethereum) {
     return null;
   }
@@ -199,7 +199,7 @@ export async function getChainId(): Promise<number | null> {
 }
 
 /**
- * ERC-20 토큰 ABI (balanceOf만 포함)
+ * ERC-20 토큰 ABI (balanceOf, transfer, approve 포함)
  */
 const ERC20_ABI = [
   {
@@ -214,6 +214,47 @@ const ERC20_ABI = [
     inputs: [],
     name: 'decimals',
     outputs: [{ name: '', type: 'uint8' }],
+    type: 'function',
+  },
+  {
+    constant: false,
+    inputs: [
+      { name: '_to', type: 'address' },
+      { name: '_value', type: 'uint256' },
+    ],
+    name: 'transfer',
+    outputs: [{ name: '', type: 'bool' }],
+    type: 'function',
+  },
+  {
+    constant: false,
+    inputs: [
+      { name: '_spender', type: 'address' },
+      { name: '_value', type: 'uint256' },
+    ],
+    name: 'approve',
+    outputs: [{ name: '', type: 'bool' }],
+    type: 'function',
+  },
+  {
+    constant: true,
+    inputs: [
+      { name: '_owner', type: 'address' },
+      { name: '_spender', type: 'address' },
+    ],
+    name: 'allowance',
+    outputs: [{ name: '', type: 'uint256' }],
+    type: 'function',
+  },
+  {
+    constant: false,
+    inputs: [
+      { name: '_from', type: 'address' },
+      { name: '_to', type: 'address' },
+      { name: '_value', type: 'uint256' },
+    ],
+    name: 'transferFrom',
+    outputs: [{ name: '', type: 'bool' }],
     type: 'function',
   },
 ] as const;
@@ -284,17 +325,36 @@ export async function getTokenBalance(
       // 네트워크 전환 시도는 하지 않고 에러만 로깅
     }
     
+    // 컨트랙트 코드 존재 여부 확인
+    const code = await provider.getCode(tokenAddress);
+    if (code === '0x' || code === '0x0') {
+      console.warn(`[getTokenBalance] 컨트랙트가 배포되지 않았습니다: ${tokenAddress}`);
+      // 컨트랙트가 없으면 "0" 반환 (에러를 throw하지 않음)
+      return "0";
+    }
+    
     // 컨트랙트 인스턴스 생성
     const contract = new ethers.Contract(tokenAddress, ERC20_ABI, provider);
     console.log('[getTokenBalance] 컨트랙트 인스턴스 생성 완료');
     
-    // decimals 조회
-    const decimals = await contract.decimals();
-    console.log('[getTokenBalance] decimals:', decimals);
+    // decimals 조회 (실패 시 기본값 18 사용)
+    let decimals = 18; // 기본값
+    try {
+      decimals = await contract.decimals();
+      console.log('[getTokenBalance] decimals:', decimals);
+    } catch (decimalsError: any) {
+      console.warn('[getTokenBalance] decimals 조회 실패, 기본값 18 사용:', decimalsError?.message);
+      // decimals가 없는 경우 기본값 18 사용 (대부분의 ERC-20 토큰이 18 decimals)
+    }
     
     // 잔액 조회
-    const balance = await contract.balanceOf(walletAddress);
-    console.log('[getTokenBalance] raw balance:', balance.toString());
+    let balance;
+    try {
+      balance = await contract.balanceOf(walletAddress);
+      console.log('[getTokenBalance] raw balance:', balance.toString());
+    } catch (balanceError: any) {
+      throw new Error(`잔액 조회 실패: ${balanceError?.message || '알 수 없는 오류'}`);
+    }
     
     // 포맷된 잔액 반환
     const formattedBalance = ethers.formatUnits(balance, decimals);
@@ -531,6 +591,124 @@ export async function purchaseItemWithToken(
     console.error('[purchaseItemWithToken] 에러 타입:', typeof error);
     console.error('[purchaseItemWithToken] 에러 키:', Object.keys(error || {}));
     
+    throw error;
+  }
+}
+
+/**
+ * ERC-20 토큰으로 아이템 구매 (VeryChat 토큰 사용)
+ * 컨트랙트가 ERC-20을 받을 수 있도록 수정되어야 함
+ * 현재는 feeReceiver로 직접 전송
+ */
+export async function purchaseItemWithERC20Token(
+  tokenAddress: string,
+  itemPaymentAddress: string,
+  itemId: number,
+  amountInToken: number
+): Promise<string> {
+  if (typeof window === 'undefined' || !window.ethereum) {
+    throw new Error('MetaMask가 설치되어 있지 않습니다.');
+  }
+
+  try {
+    console.log('[purchaseItemWithERC20Token] 시작:', {
+      tokenAddress,
+      itemPaymentAddress,
+      itemId,
+      amountInToken,
+    });
+
+    const { ethers } = await import('ethers');
+    let provider = new ethers.BrowserProvider(window.ethereum);
+    
+    // 네트워크 확인 및 전환
+    let network = await provider.getNetwork();
+    if (Number(network.chainId) !== MEMECORE_NETWORK.chainId) {
+      const chainIdHex = `0x${MEMECORE_NETWORK.chainId.toString(16)}`;
+      try {
+        await window.ethereum.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: chainIdHex }],
+        });
+        provider = new ethers.BrowserProvider(window.ethereum);
+        await new Promise(resolve => setTimeout(resolve, 500));
+        network = await provider.getNetwork();
+      } catch (switchError: any) {
+        if (switchError?.code === 4902) {
+          const chainIdHex = `0x${MEMECORE_NETWORK.chainId.toString(16)}`;
+          await window.ethereum.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              ...MEMECORE_NETWORK,
+              chainId: chainIdHex,
+            }],
+          });
+          provider = new ethers.BrowserProvider(window.ethereum);
+          await new Promise(resolve => setTimeout(resolve, 500));
+        } else {
+          throw switchError;
+        }
+      }
+    }
+
+    const signer = await provider.getSigner();
+    const signerAddress = await signer.getAddress();
+
+    // 컨트랙트 코드 존재 여부 확인
+    const code = await provider.getCode(tokenAddress);
+    if (code === '0x' || code === '0x0') {
+      throw new Error(`토큰 컨트랙트가 배포되지 않았습니다: ${tokenAddress}. 환경 변수 NEXT_PUBLIC_TOKEN_CONTRACT_ADDRESS를 확인해주세요.`);
+    }
+
+    // ERC-20 토큰 컨트랙트
+    const tokenContract = new ethers.Contract(tokenAddress, ERC20_ABI, signer);
+    
+    // decimals 조회 (실패 시 기본값 18 사용)
+    let decimals = 18; // 기본값
+    try {
+      decimals = await tokenContract.decimals();
+      console.log('[purchaseItemWithERC20Token] decimals:', decimals);
+    } catch (decimalsError: any) {
+      console.warn('[purchaseItemWithERC20Token] decimals 조회 실패, 기본값 18 사용:', decimalsError?.message);
+    }
+    
+    const amountInWei = ethers.parseUnits(amountInToken.toString(), decimals);
+
+    // 잔액 확인
+    const balance = await tokenContract.balanceOf(signerAddress);
+    if (balance < amountInWei) {
+      throw new Error(
+        `잔액이 부족합니다. 필요: ${amountInToken} 토큰, 보유: ${ethers.formatUnits(balance, decimals)} 토큰`
+      );
+    }
+
+    // ItemPayment 컨트랙트에서 feeReceiver 조회
+    const itemPaymentContract = new ethers.Contract(
+      itemPaymentAddress,
+      ITEM_PAYMENT_ABI,
+      provider
+    );
+    const feeReceiver = await itemPaymentContract.feeReceiver();
+
+    // ERC-20 토큰 전송 (feeReceiver로 직접 전송)
+    console.log('[purchaseItemWithERC20Token] ERC-20 토큰 전송:', {
+      to: feeReceiver,
+      amount: amountInToken,
+      amountWei: amountInWei.toString(),
+    });
+
+    const tx = await tokenContract.transfer(feeReceiver, amountInWei);
+    console.log('[purchaseItemWithERC20Token] 트랜잭션 전송:', tx.hash);
+
+    const receipt = await tx.wait();
+    console.log('[purchaseItemWithERC20Token] 트랜잭션 완료:', {
+      hash: receipt.hash,
+      blockNumber: receipt.blockNumber,
+    });
+
+    return receipt.hash;
+  } catch (error: any) {
+    console.error('[purchaseItemWithERC20Token] 오류:', error);
     throw error;
   }
 }

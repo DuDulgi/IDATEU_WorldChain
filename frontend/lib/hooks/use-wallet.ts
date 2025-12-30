@@ -5,7 +5,7 @@ import type { WalletConnectionState, WalletInfo, TokenBalance } from '@/lib/type
 import {
   connectWallet,
   getCurrentWalletAddress,
-  getChainId,
+  getChainIdFromWallet,
   addMemeCoreNetwork,
   getNativeBalance,
   MEMECORE_NETWORK,
@@ -46,7 +46,7 @@ export function useWallet() {
   const checkWalletConnection = useCallback(async () => {
     try {
       const address = await getCurrentWalletAddress();
-      const chainId = await getChainId();
+      const chainId = await getChainIdFromWallet();
 
       setConnectionState({
         isConnected: !!address,
@@ -77,7 +77,7 @@ export function useWallet() {
       await addMemeCoreNetwork();
 
       const address = await connectWallet();
-      const chainId = await getChainId();
+      const chainId = await getChainIdFromWallet();
 
       setConnectionState({
         isConnected: !!address,

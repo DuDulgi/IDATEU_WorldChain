@@ -3,11 +3,11 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { ChevronLeft, Lock as LockIcon, Star as LucideStarIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useWallet } from "@/lib/hooks";
-import { getTokenBalance } from "@/lib/utils/wallet";
-import { memexApi } from "@/lib/api/memex-api";
+// import { getTokenBalance } from "@/lib/utils/wallet"; // Native token 사용으로 불필요
+// import { memexApi } from "@/lib/api/memex-api"; // API 연동 해제
 import { MEMECORE_NETWORK } from "@/lib/utils/wallet";
 import svgPaths from "@/lib/imports/svg-7r31iljoey";
-const imgGroup19821 = "/assets/memecore.png";
+const imgGroup19821 = "/assets/verychat_symbol_token.png";
 const imgItem1 = "/assets/Item Icon.png";
 const imgItem2 = "/assets/Back Button.png";
 const imgItem3 = "/assets/Item Icon 3.png";
@@ -254,20 +254,12 @@ export default function ItemStore({
   const [tokenBalance, setTokenBalance] = useState<string | null>(null);
   const [isLoadingBalance, setIsLoadingBalance] = useState(false);
 
-  // 토큰 컨트랙트 주소 (환경변수에서 가져오기, 기본값 설정)
-  const tokenContractAddress = useMemo(
-    () => process.env.NEXT_PUBLIC_TOKEN_CONTRACT_ADDRESS || "0x91B6Ff86A7f065343BcCdfFf3cDE193443C9F9f2",
-    []
-  );
-
-  // 지갑 연결 시 토큰 잔액 조회 (체인 ID 43521에서 조회)
+  // 지갑 연결 시 Native token 잔액 조회 (VeryChat은 Native token)
   useEffect(() => {
     const fetchTokenBalance = async () => {
-      console.log('토큰 잔액 조회 조건 확인:', {
+      console.log('Native token 잔액 조회 조건 확인:', {
         isConnected,
         address,
-        tokenContractAddress,
-        hasTokenAddress: !!tokenContractAddress,
       });
 
       // 메타마스크 연결 확인
@@ -281,8 +273,8 @@ export default function ItemStore({
       if (isConnected && address) {
         setIsLoadingBalance(true);
         try {
-          // 네이티브 토큰(M) 잔액 조회 (M 450개는 네이티브 토큰)
-          console.log('네이티브 토큰(M) 잔액 조회 시작 (MetaMask를 통해):', { 
+          // VeryChat Native token 잔액 조회
+          console.log('VeryChat Native token 잔액 조회 시작:', { 
             address,
             isConnected,
           });
@@ -291,7 +283,7 @@ export default function ItemStore({
           const nativeBalance = await getNativeBalance(address);
           const { ethers } = await import('ethers');
           const formattedNative = ethers.formatEther(nativeBalance);
-          console.log('네이티브 토큰(M) 잔액 조회 성공:', {
+          console.log('VeryChat Native token 잔액 조회 성공:', {
             raw: nativeBalance,
             formatted: formattedNative,
             type: typeof formattedNative,
@@ -299,7 +291,7 @@ export default function ItemStore({
           setTokenBalance(formattedNative);
           console.log('tokenBalance state 설정 완료:', formattedNative);
         } catch (error: any) {
-          console.error('네이티브 토큰 잔액 조회 실패:', {
+          console.error('VeryChat Native token 잔액 조회 실패:', {
             message: error?.message,
             code: error?.code,
             error,
@@ -318,7 +310,7 @@ export default function ItemStore({
     };
 
     fetchTokenBalance();
-  }, [isConnected, address, tokenContractAddress]);
+  }, [isConnected, address]);
 
   // 아이템별 원화 가격 정의 (KRW)
   const itemKRWPrices: Record<string, number> = {
@@ -439,7 +431,7 @@ export default function ItemStore({
       // 아이템별 TOKEN 가격 계산 (원화 가격 / 밈코어 가격)
       const itemPrice = getItemTokenPrice(selectedItem.id);
 
-      // 토큰 전송
+      // VeryChat Native token으로 구매
       const { purchaseItemWithToken } = await import('@/lib/utils/wallet');
       const txHash = await purchaseItemWithToken(
         itemPaymentAddress,
