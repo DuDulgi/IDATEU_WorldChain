@@ -1,31 +1,9 @@
-# MEMEKATHON - Social-Fi 데이팅 앱
+# VeryChat - Social-Fi 데이팅 앱
 
-밈코어(MemeCore) 체인 블록체인 해커톤을 위한 MEMEX API 기반 Social-Fi 데이팅 앱 프로젝트입니다.
+VeryChat 체인 블록체인 해커톤을 위한 Onchain KYC 기반 Social-Fi 데이팅 앱 프로젝트입니다.
 
 ## 📚 개발 문서
-
-### MemeX Public API
-
-- **API 엔드포인트**: https://insectarium-public-api.memex.xyz
-- **Swagger 문서**: https://insectarium-public-api.memex.xyz/protected/api/guide
-- **API 스펙 파일**: `memex-api-spec.json`
-
-### MemeCore 개발 가이드
-
-- **Quickstart**: https://docs.memecore.com/developer-guide/quickstart
-
-### 체인 마이그레이션 가이드
-
-- **다른 체인으로 마이그레이션**: [CHAIN_MIGRATION_GUIDE.md](./docs/CHAIN_MIGRATION_GUIDE.md)
-
 ## 🔑 주요 API 기능
-
-### 1. 사용자 관리 (User Management)
-
-- 사용자 정보 조회/수정
-- 팔로우/언팔로우
-- 팔로워/팔로잉 목록
-- 사용자 검색
 
 ### 2. 게시물 관리 (Post Management)
 
@@ -41,49 +19,21 @@
 - 가격 차트 데이터
 - 토큰 홀더 정보
 - 거래 내역
-- 스테이킹 기능
-
-### 4. 포인트 시스템 (Point System)
-
-- 포인트 조회 (xPoint, mPoint)
-- 포인트 히스토리
-
-### 5. MemeX 스테이킹 (Staking)
-
-- 예금 잔액 조회
-- 잠금 정보 조회
-- 입금/출금
-
-### 6. MemeX DEX 연결 (DEX Connector)
-
-- 토큰 가격 조회
-- 연결 수수료 조회
-- 최소 스왑 금액 조회
-- ETH ↔ 토큰 스왑
-
-### 7. MemeX 판매 (Sale)
-
-- 토큰 구매/판매
-- 기부 입금/출금
-- 판매 정보 조회
 
 ## 🛠 기술 스택 (예정)
 
 - **Frontend**: React Native / React (웹)
 - **Backend**: Node.js / Express (또는 Next.js)
-- **Blockchain**: MemeCore Network
+- **Blockchain**: verychat Network
 - **Wallet**: Web3 지갑 연동
-- **API**: MemeX Public API
+- **API**: VeryChat API
 
 ## 📋 프로젝트 구조
 
 ```
-MEMEKATHON/
 ├── README.md
-├── memex-api-spec.json          # MemeX API 스펙
 ├── docs/                         # 문서
 │   ├── API_SUMMARY.md           # API 요약 문서
-│   ├── MEMECORE_GUIDE.md        # MemeCore 개발 가이드
 │   └── DEVELOPMENT_NOTES.md     # 개발 노트
 └── frontend/                     # 프론트엔드 (Next.js)
     ├── app/                      # Next.js App Router
@@ -91,10 +41,8 @@ MEMEKATHON/
     │   └── ...
     ├── lib/                      # 라이브러리
     │   ├── api/                  # API 클라이언트
-    │   │   ├── memex-api.ts     # MemeX API 클라이언트
     │   │   └── README.md        # API 사용 가이드
     │   ├── hooks/                # React Hooks
-    │   │   ├── use-memex-api.ts # API Hook
     │   │   └── use-auth.ts      # 인증 Hook
     │   ├── types/                # TypeScript 타입
     │   │   └── api.ts           # API 타입 정의
@@ -123,7 +71,7 @@ npm install
    `.env.local` 파일을 생성하고 다음을 추가:
 
 ```env
-NEXT_PUBLIC_API_BASE_URL=https://insectarium-public-api.memex.xyz
+NEXT_PUBLIC_API_BASE_URL=https://verychat-public-api.verychat.xyz
 ```
 
 4. 개발 서버 실행
@@ -143,7 +91,6 @@ npm run dev
 
 ### ✅ 구현 완료 (프론트엔드)
 
-- [x] MemeX API 클라이언트 (완전한 타입 안전성)
 - [x] DID 인증 관련 타입 및 Hook
 - [x] 매칭 관련 타입 및 Hook
 - [x] 유료 아이템 관련 타입 및 Hook
@@ -158,7 +105,7 @@ npm run dev
 - [ ] KYC 및 VC 발급 프로세스
 - [ ] 소셜 로그인 연동
 - [ ] 채팅 기능
-- [ ] MemeCore 네트워크 통합
+- [ ] Verychat 네트워크 통합
 
 ## 🔐 인증
 
@@ -171,11 +118,11 @@ API는 JWT 기반 인증을 사용합니다:
 
 이 프로젝트에서 사용하는 API는 크게 두 가지로 구분됩니다:
 
-### 1. MemeX Public API (외부 API)
+### 1. verychat Public API (외부 API)
 
-**목적**: 커뮤니티 기능, 소셜 피드, 토큰 정보 등 MemeX 생태계 기능 제공
+**목적**: 커뮤니티 기능, 소셜 피드, 토큰 정보 등 verychat 생태계 기능 제공
 
-**Base URL**: `https://insectarium-public-api.memex.xyz`
+**Base URL**: `https://insectarium-public-api.verychat.xyz`
 
 **인증**: JWT Bearer Token
 
@@ -215,13 +162,13 @@ API는 JWT 기반 인증을 사용합니다:
 
 ##### 해커톤 전용
 
-- `GET /public/v1/memekathon/mock-user-data` - 목업 사용자 데이터 (3000명)
+- `GET /public/v1/verychat/GET /public/v1/` - 목업 사용자 데이터 (3000명)
 
 **구현 상태**: ✅ 완료 (프론트엔드 클라이언트 구현 완료)
 
 **사용 위치**:
 
-- 커뮤니티 기능 (MemeX Zone)
+- 커뮤니티 기능 (X Zone)
 - 사용자 프로필 표시
 - 소셜 피드
 - 토큰 정보 표시
@@ -236,7 +183,7 @@ API는 JWT 기반 인증을 사용합니다:
 
 **Base URL**: `/api` (백엔드 서버 URL 설정 필요)
 
-**인증**: JWT Bearer Token (MemeX API와 동일한 토큰 사용 가능)
+**인증**: JWT Bearer Token (verychat API와 동일한 토큰 사용 가능)
 
 #### 2.1 DID 인증 API
 
@@ -348,9 +295,9 @@ API는 JWT 기반 인증을 사용합니다:
 
 **결제 프로세스**:
 
-1. 사용자가 MemeX Wallet 연결
+1. 사용자가 verychat 연결
 2. 아이템 선택 및 결제 요청
-3. MemeCore 토큰으로 `ItemPaymentContract`에 결제
+3. Verychat 토큰으로 `ItemPaymentContract`에 결제
 4. 결제 성공 이벤트 → Backend가 `itemEntitlement` DB에 저장
 5. UI 즉시 반영
 
@@ -426,9 +373,6 @@ API는 JWT 기반 인증을 사용합니다:
 2. KYC 완료 후 VC 데이터 제출 (POST /api/did/create)
    ↓
 3. DID 생성 및 온체인 Commit 저장
-   ↓
-4. MemeX API 토큰 발급 (선택사항)
-```
 
 ### 매칭 흐름 (온체인 저장 안 함)
 
@@ -459,9 +403,6 @@ API는 JWT 기반 인증을 사용합니다:
 ---
 
 ## 📚 API 문서 참고
-
-- **MemeX Public API**: [API_SUMMARY.md](./docs/API_SUMMARY.md)
-- **Swagger 문서**: https://insectarium-public-api.memex.xyz/protected/api/guide
 - **프론트엔드 API 클라이언트**: [frontend/lib/api/README.md](./frontend/lib/api/README.md)
 - **시스템 아키텍처**: [ARCHITECTURE.md](./docs/ARCHITECTURE.md)
 
@@ -495,8 +436,8 @@ GET /public/v1/price/latest/{chainId}/{tokenAddress}
 
 - **DID 기반 신원 인증**: KYC → VC → 온체인 Commit 저장
 - **온체인 매칭 기록**: 매칭 성사 시 MatchRecord 컨트랙트에 기록
-- **유료 아이템**: MemeCore 토큰으로 결제, Backend DB에서 관리
-- **커뮤니티**: MemeX API 기반으로 제공
+- **유료 아이템**: verychat 토큰으로 결제, Backend DB에서 관리
+- **채굴**: verychat API 기반으로 제공
 
 ## 📄 라이선스
 
